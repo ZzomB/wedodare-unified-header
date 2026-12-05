@@ -6,11 +6,16 @@
 .wdd-header,
 .wdd-header *,
 .wdd-header *::before,
-.wdd-header *::after {
+.wdd-header *::after,
+.wdd-mobile-overlay,
+.wdd-mobile-overlay *,
+.wdd-mobile-overlay *::before,
+.wdd-mobile-overlay *::after {
   box-sizing: border-box;
 }
 
-.wdd-header {
+.wdd-header,
+.wdd-mobile-overlay {
   --wdd-bg: var(--background, oklch(1 0 0));
   --wdd-fg: var(--foreground, oklch(0.145 0 0));
   --wdd-primary: var(--primary, hsl(153 47% 49%));
@@ -18,22 +23,11 @@
   --wdd-muted-fg: var(--muted-foreground, oklch(0.556 0 0));
   --wdd-border: var(--border, oklch(0.922 0 0));
   --wdd-ring: var(--ring, oklch(0.708 0 0));
-
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  width: 100%;
-  height: 3.5rem;
-  border-bottom: 1px solid var(--wdd-border);
-  background-color: color-mix(in oklab, var(--wdd-bg) 80%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  user-select: none;
-  -webkit-user-select: none;
   color: var(--wdd-fg);
 }
 
-.dark .wdd-header {
+.dark .wdd-header,
+.dark .wdd-mobile-overlay {
   --wdd-bg: var(--background, oklch(0.145 0 0));
   --wdd-fg: var(--foreground, oklch(0.985 0 0));
   --wdd-primary: var(--primary, oklch(0.922 0 0));
@@ -43,11 +37,36 @@
   --wdd-ring: var(--ring, oklch(0.556 0 0));
 }
 
-.wdd-header a {
+.wdd-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  width: 100%;
+  height: 3.5rem;
+  border-bottom: 1px solid var(--wdd-border);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Keep backdrop-filter on ::before so <header> does not create a containing block for position: fixed children */
+.wdd-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: color-mix(in oklab, var(--wdd-bg) 80%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.wdd-header a,
+.wdd-mobile-overlay a {
   text-decoration: none;
 }
 
-.wdd-header button {
+.wdd-header button,
+.wdd-mobile-overlay button {
   font-family: inherit;
   background: transparent;
   border: 0;
@@ -306,13 +325,19 @@
   right: 0;
   bottom: 0;
   left: 0;
+  width: 100%;
+  height: calc(100vh - 3.5rem);
+  height: calc(100dvh - 3.5rem);
   background-color: var(--wdd-bg);
   border-top: 1px solid var(--wdd-border);
-  z-index: 40;
+  z-index: 49;
   display: flex;
   flex-direction: column;
-  padding: 1rem;
+  padding: 1rem 1rem 2rem;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  user-select: none;
+  -webkit-user-select: none;
   animation: wdd-slide-in 200ms ease-out;
 }
 

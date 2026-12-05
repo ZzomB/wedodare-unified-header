@@ -94,6 +94,26 @@ export function WedodareHeader({
     }
   }, [lang]);
 
+  // Lock background page scroll and support Escape key while mobile menu is open.
+  useEffect(() => {
+    if (!mobileMenuOpen || typeof document === 'undefined') return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
   const currentPath = activePath !== undefined ? activePath : detectedPath;
   const locale = lang !== undefined ? normalizeLocale(lang) : detectedLocale;
   const copy = UI_COPY[locale];
@@ -111,7 +131,8 @@ export function WedodareHeader({
   const closeMobileMenu = () => setMobileMenuOpen(false);
 
   return (
-    <header className="wdd-header">
+    <>
+      <header className="wdd-header">
       <div className="wdd-header-inner">
         {/* Brand / Logo */}
         <a
@@ -231,8 +252,9 @@ export function WedodareHeader({
           </button>
         </div>
       </div>
+      </header>
 
-      {/* Mobile Menu Overlay */}
+      {/* Mobile Menu Overlay (rendered outside <header> so sticky/height/backdrop-filter never clip it) */}
       {mobileMenuOpen && (
         <div className="wdd-mobile-overlay">
           <nav className="wdd-mobile-nav" aria-label="Mobile Navigation">
@@ -294,6 +316,6 @@ export function WedodareHeader({
           </nav>
         </div>
       )}
-    </header>
+    </>
   );
 }
