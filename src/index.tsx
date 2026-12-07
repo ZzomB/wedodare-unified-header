@@ -13,4 +13,6 @@ export type {
   WedodareLocalizedText,
   WedodareNavConfig,
   WedodareNavItem,
+  WedodareSectionKey,
+  WedodareSectionMeta,
 } from './types';

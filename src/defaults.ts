@@ -7,6 +7,24 @@ export const DEFAULT_LOGO_DATA_URI =
 
 export const DEFAULT_NAV_CONFIG: WedodareNavConfig = {
   version: 1,
+  sections: {
+    function: {
+      ko: '웹 기능 (Functions)',
+      en: 'Web Functions',
+      basePath: '/function',
+    },
+    apps: {
+      ko: '웹 앱 (Apps)',
+      en: 'Web Apps',
+      basePath: '/apps',
+    },
+    play: {
+      ko: '플레이 (Play)',
+      en: 'Play',
+      basePath: '/play',
+    },
+  },
+  categories: {},
   navItems: [
     {
       href: '/',
@@ -24,13 +42,7 @@ export const DEFAULT_NAV_CONFIG: WedodareNavConfig = {
         ko: '구글드라이브 썸네일 변환 (G2Thumbnail)',
         en: 'G2Thumbnail (GDrive Thumbnail)',
       },
-    },
-    {
-      href: '/function/ImageRandomPresentation',
-      label: {
-        ko: '이미지 랜덤 제시 (ImageRandomPresentation)',
-        en: 'ImageRandomPresentation',
-      },
+      section: 'function',
     },
     {
       href: '/function/PromptArchive',
@@ -38,6 +50,7 @@ export const DEFAULT_NAV_CONFIG: WedodareNavConfig = {
         ko: '프롬프트 저장소 (PromptArchive)',
         en: 'PromptArchive',
       },
+      section: 'function',
     },
     {
       href: '/function/MarkdownWithFormulaRenderer',
@@ -45,6 +58,23 @@ export const DEFAULT_NAV_CONFIG: WedodareNavConfig = {
         ko: '수식 마크다운 렌더러 (MarkdownWithFormulaRenderer)',
         en: 'Markdown with Formula Renderer',
       },
+      section: 'function',
+    },
+    {
+      href: '/apps/ImageRandomPresentation',
+      label: {
+        ko: '이미지 랜덤 제시 (ImageRandomPresentation)',
+        en: 'ImageRandomPresentation',
+      },
+      section: 'apps',
+    },
+    {
+      href: '/apps/ShhTimer',
+      label: {
+        ko: '이어폰 쪽잠 알람 (ShhTimer)',
+        en: 'Earphone Nap Alarm (ShhTimer)',
+      },
+      section: 'apps',
     },
   ],
   platformItems: [

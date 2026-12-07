@@ -2,7 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { DEFAULT_LOGO_DATA_URI, DEFAULT_NAV_CONFIG } from './defaults';
 import { ChevronDownIcon, CloseIcon, MenuIcon } from './icons';
 import { ThemeToggle } from './ThemeToggle';
-import type { WedodareHeaderProps, WedodareLocale, WedodareNavItem } from './types';
+import type {
+  WedodareHeaderProps,
+  WedodareLocale,
+  WedodareNavItem,
+  WedodareSectionMeta,
+} from './types';
 
 function normalizeLocale(lang?: string): WedodareLocale {
   if (!lang) return 'ko';
@@ -27,12 +32,62 @@ function getLabel(item: WedodareNavItem, locale: WedodareLocale): string {
   return item.label[locale] || item.label.ko || item.label.en;
 }
 
+function inferSection(item: WedodareNavItem): string {
+  if (item.section) return item.section;
+  if (item.href === '/apps' || item.href.startsWith('/apps/')) return 'apps';
+  if (item.href === '/play' || item.href.startsWith('/play/')) return 'play';
+  return 'function';
+}
+
+const FALLBACK_SECTIONS: Record<string, WedodareSectionMeta> = {
+  function: { ko: '웹 기능 (Functions)', en: 'Web Functions', basePath: '/function' },
+  apps: { ko: '웹 앱 (Apps)', en: 'Web Apps', basePath: '/apps' },
+  play: { ko: '플레이 (Play)', en: 'Play', basePath: '/play' },
+};
+
+interface GroupedSection {
+  key: string;
+  heading: string;
+  items: WedodareNavItem[];
+}
+
+function groupItemsBySection(
+  items: WedodareNavItem[],
+  sectionsConfig: Record<string, WedodareSectionMeta> | undefined,
+  locale: WedodareLocale
+): GroupedSection[] {
+  const sectionsMap: Record<string, WedodareSectionMeta> = {
+    ...FALLBACK_SECTIONS,
+    ...(sectionsConfig ?? {}),
+  };
+
+  const buckets = new Map<string, WedodareNavItem[]>();
+  for (const key of Object.keys(sectionsMap)) {
+    buckets.set(key, []);
+  }
+
+  for (const item of items) {
+    const key = inferSection(item);
+    const list = buckets.get(key) ?? [];
+    list.push(item);
+    buckets.set(key, list);
+  }
+
+  const groups: GroupedSection[] = [];
+  for (const [key, groupItems] of buckets.entries()) {
+    if (groupItems.length === 0) continue;
+    const meta = sectionsMap[key];
+    const heading = meta ? meta[locale] || meta.ko || meta.en : key;
+    groups.push({ key, heading, items: groupItems });
+  }
+
+  return groups;
+}
+
 const UI_COPY: Record<
   WedodareLocale,
   {
-    functionsTrigger: string;
-    functionsHeading: string;
-    functionsMobileHeading: string;
+    exploreTrigger: string;
     platformHeading: string;
     openMenuAria: string;
     closeMenuAria: string;
@@ -40,18 +95,14 @@ const UI_COPY: Record<
   }
 > = {
   ko: {
-    functionsTrigger: '기능',
-    functionsHeading: '웹 기능 (Functions)',
-    functionsMobileHeading: '웹 기능',
+    exploreTrigger: '탐색',
     platformHeading: '플랫폼 (Platform)',
     openMenuAria: '메뉴 열기',
     closeMenuAria: '메뉴 닫기',
     themeToggleAria: '테마 변경',
   },
   en: {
-    functionsTrigger: 'Functions',
-    functionsHeading: 'Web Functions',
-    functionsMobileHeading: 'Web Functions',
+    exploreTrigger: 'Explore',
     platformHeading: 'Platform',
     openMenuAria: 'Open menu',
     closeMenuAria: 'Close menu',
@@ -122,136 +173,146 @@ export function WedodareHeader({
   const navItems = config.navItems ?? DEFAULT_NAV_CONFIG.navItems;
   const functionItems = config.functionItems ?? DEFAULT_NAV_CONFIG.functionItems;
   const platformItems = config.platformItems ?? DEFAULT_NAV_CONFIG.platformItems;
+  const sectionGroups = groupItemsBySection(functionItems, config.sections, locale);
+
+  const sectionBasePaths = new Set<string>(['/function', '/apps', '/play']);
+  if (config.sections) {
+    for (const meta of Object.values(config.sections)) {
+      if (meta?.basePath) {
+        sectionBasePaths.add(normalizePath(meta.basePath));
+      }
+    }
+  }
 
   const normalizedCurrent = normalizePath(currentPath);
-  const isFunctionActive =
-    normalizedCurrent === '/function' ||
-    normalizedCurrent.startsWith('/function/');
+  const isExploreActive =
+    Boolean(currentPath) &&
+    (Array.from(sectionBasePaths).some(
+      (base) => normalizedCurrent === base || normalizedCurrent.startsWith(`${base}/`)
+    ) ||
+      functionItems.some((item) => isPathActive(currentPath, item.href)));
 
   const closeMobileMenu = () => setMobileMenuOpen(false);
 
   return (
     <>
       <header className="wdd-header">
-      <div className="wdd-header-inner">
-        {/* Brand / Logo */}
-        <a
-          href="/"
-          className="wdd-brand"
-          onClick={closeMobileMenu}
-        >
-          <img
-            src={logoSrc}
-            alt={`${brandName} Logo`}
-            width={24}
-            height={24}
-            className="wdd-brand-logo"
-          />
-          <span className="wdd-brand-name">{brandName}</span>
-        </a>
+        <div className="wdd-header-inner">
+          {/* Brand / Logo */}
+          <a href="/" className="wdd-brand" onClick={closeMobileMenu}>
+            <img
+              src={logoSrc}
+              alt={`${brandName} Logo`}
+              width={24}
+              height={24}
+              className="wdd-brand-logo"
+            />
+            <span className="wdd-brand-name">{brandName}</span>
+          </a>
 
-        {/* Desktop Navigation */}
-        <nav className="wdd-desktop-nav" aria-label="Main Navigation">
-          {navItems.map((item) => {
-            const active = currentPath ? isPathActive(currentPath, item.href) : false;
-            return (
-              <a
-                key={item.href}
-                href={item.href}
-                className={`wdd-nav-link${active ? ' wdd-is-active' : ''}`}
-                target={item.external ? '_blank' : undefined}
-                rel={item.external ? 'noopener noreferrer' : undefined}
+          {/* Desktop Navigation */}
+          <nav className="wdd-desktop-nav" aria-label="Main Navigation">
+            {navItems.map((item) => {
+              const active = currentPath ? isPathActive(currentPath, item.href) : false;
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className={`wdd-nav-link${active ? ' wdd-is-active' : ''}`}
+                  target={item.external ? '_blank' : undefined}
+                  rel={item.external ? 'noopener noreferrer' : undefined}
+                >
+                  {getLabel(item, locale)}
+                </a>
+              );
+            })}
+
+            {/* Nike-style full-width dropdown grouped by section */}
+            <div className="wdd-dropdown">
+              <button
+                type="button"
+                className={`wdd-dropdown-trigger${isExploreActive ? ' wdd-is-active' : ''}`}
+                aria-haspopup="true"
               >
-                {getLabel(item, locale)}
-              </a>
-            );
-          })}
+                <span>{copy.exploreTrigger}</span>
+                <ChevronDownIcon className="wdd-chevron" />
+              </button>
 
-          {/* Nike-style full-width dropdown */}
-          <div className="wdd-dropdown">
-            <button
-              type="button"
-              className={`wdd-dropdown-trigger${isFunctionActive ? ' wdd-is-active' : ''}`}
-              aria-haspopup="true"
-            >
-              <span>{copy.functionsTrigger}</span>
-              <ChevronDownIcon className="wdd-chevron" />
-            </button>
+              <div className="wdd-backdrop" aria-hidden="true" />
 
-            <div className="wdd-backdrop" aria-hidden="true" />
+              <div className="wdd-dropdown-panel">
+                <div className="wdd-dropdown-grid">
+                  {sectionGroups.map((group) => (
+                    <div key={group.key} className="wdd-dropdown-col">
+                      <h4 className="wdd-dropdown-heading">{group.heading}</h4>
+                      <ul className="wdd-dropdown-list">
+                        {group.items.map((subItem) => {
+                          const subActive = currentPath
+                            ? isPathActive(currentPath, subItem.href)
+                            : false;
+                          return (
+                            <li key={subItem.href}>
+                              <a
+                                href={subItem.href}
+                                className={`wdd-dropdown-link${subActive ? ' wdd-is-active' : ''}`}
+                                target={subItem.external ? '_blank' : undefined}
+                                rel={subItem.external ? 'noopener noreferrer' : undefined}
+                              >
+                                {getLabel(subItem, locale)}
+                              </a>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
 
-            <div className="wdd-dropdown-panel">
-              <div className="wdd-dropdown-grid">
-                {/* Column 1: Web Functions */}
-                <div className="wdd-dropdown-col">
-                  <h4 className="wdd-dropdown-heading">{copy.functionsHeading}</h4>
-                  <ul className="wdd-dropdown-list">
-                    {functionItems.map((subItem) => {
-                      const subActive = currentPath
-                        ? isPathActive(currentPath, subItem.href)
-                        : false;
-                      return (
-                        <li key={subItem.href}>
+                  {/* Platform Column */}
+                  <div className="wdd-dropdown-col">
+                    <h4 className="wdd-dropdown-heading">{copy.platformHeading}</h4>
+                    <ul className="wdd-dropdown-list">
+                      {platformItems.map((platformItem) => (
+                        <li key={`${platformItem.href}-${platformItem.label.en}`}>
                           <a
-                            href={subItem.href}
-                            className={`wdd-dropdown-link${subActive ? ' wdd-is-active' : ''}`}
-                            target={subItem.external ? '_blank' : undefined}
-                            rel={subItem.external ? 'noopener noreferrer' : undefined}
+                            href={platformItem.href}
+                            className="wdd-dropdown-link"
+                            target={platformItem.external ? '_blank' : undefined}
+                            rel={platformItem.external ? 'noopener noreferrer' : undefined}
                           >
-                            {getLabel(subItem, locale)}
+                            {getLabel(platformItem, locale)}
                           </a>
                         </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-
-                {/* Column 2: Platform */}
-                <div className="wdd-dropdown-col">
-                  <h4 className="wdd-dropdown-heading">{copy.platformHeading}</h4>
-                  <ul className="wdd-dropdown-list">
-                    {platformItems.map((platformItem) => (
-                      <li key={`${platformItem.href}-${platformItem.label.en}`}>
-                        <a
-                          href={platformItem.href}
-                          className="wdd-dropdown-link"
-                          target={platformItem.external ? '_blank' : undefined}
-                          rel={platformItem.external ? 'noopener noreferrer' : undefined}
-                        >
-                          {getLabel(platformItem, locale)}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </div>
             </div>
+          </nav>
+
+          {/* Desktop Utilities */}
+          <div className="wdd-desktop-utils">
+            {showThemeToggle && <ThemeToggle ariaLabel={copy.themeToggleAria} />}
           </div>
-        </nav>
 
-        {/* Desktop Utilities */}
-        <div className="wdd-desktop-utils">
-          {showThemeToggle && <ThemeToggle ariaLabel={copy.themeToggleAria} />}
+          {/* Mobile Controls */}
+          <div className="wdd-mobile-controls">
+            {showThemeToggle && <ThemeToggle ariaLabel={copy.themeToggleAria} />}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="wdd-mobile-menu-btn"
+              aria-label={mobileMenuOpen ? copy.closeMenuAria : copy.openMenuAria}
+              aria-expanded={mobileMenuOpen}
+            >
+              {mobileMenuOpen ? (
+                <CloseIcon className="wdd-mobile-menu-icon" />
+              ) : (
+                <MenuIcon className="wdd-mobile-menu-icon" />
+              )}
+            </button>
+          </div>
         </div>
-
-        {/* Mobile Controls */}
-        <div className="wdd-mobile-controls">
-          {showThemeToggle && <ThemeToggle ariaLabel={copy.themeToggleAria} />}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="wdd-mobile-menu-btn"
-            aria-label={mobileMenuOpen ? copy.closeMenuAria : copy.openMenuAria}
-            aria-expanded={mobileMenuOpen}
-          >
-            {mobileMenuOpen ? (
-              <CloseIcon className="wdd-mobile-menu-icon" />
-            ) : (
-              <MenuIcon className="wdd-mobile-menu-icon" />
-            )}
-          </button>
-        </div>
-      </div>
       </header>
 
       {/* Mobile Menu Overlay (rendered outside <header> so sticky/height/backdrop-filter never clip it) */}
@@ -274,15 +335,15 @@ export function WedodareHeader({
               );
             })}
 
-            {/* Mobile Functions Accordion */}
+            {/* Mobile Explore Accordion grouped by section */}
             <div className="wdd-mobile-accordion">
               <button
                 type="button"
                 onClick={() => setMobileDropdownOpen((prev) => !prev)}
-                className={`wdd-mobile-accordion-trigger${isFunctionActive ? ' wdd-is-active' : ''}`}
+                className={`wdd-mobile-accordion-trigger${isExploreActive ? ' wdd-is-active' : ''}`}
                 aria-expanded={mobileDropdownOpen}
               >
-                <span>{copy.functionsTrigger}</span>
+                <span>{copy.exploreTrigger}</span>
                 <ChevronDownIcon
                   className={`wdd-mobile-chevron${mobileDropdownOpen ? ' wdd-is-open' : ''}`}
                 />
@@ -290,26 +351,28 @@ export function WedodareHeader({
 
               {mobileDropdownOpen && (
                 <div className="wdd-mobile-submenu">
-                  <div className="wdd-mobile-submenu-heading">
-                    {copy.functionsMobileHeading}
-                  </div>
-                  {functionItems.map((subItem) => {
-                    const subActive = currentPath
-                      ? isPathActive(currentPath, subItem.href)
-                      : false;
-                    return (
-                      <a
-                        key={subItem.href}
-                        href={subItem.href}
-                        onClick={closeMobileMenu}
-                        className={`wdd-mobile-sublink${subActive ? ' wdd-is-active' : ''}`}
-                        target={subItem.external ? '_blank' : undefined}
-                        rel={subItem.external ? 'noopener noreferrer' : undefined}
-                      >
-                        {getLabel(subItem, locale)}
-                      </a>
-                    );
-                  })}
+                  {sectionGroups.map((group) => (
+                    <div key={group.key} className="wdd-mobile-submenu-group">
+                      <div className="wdd-mobile-submenu-heading">{group.heading}</div>
+                      {group.items.map((subItem) => {
+                        const subActive = currentPath
+                          ? isPathActive(currentPath, subItem.href)
+                          : false;
+                        return (
+                          <a
+                            key={subItem.href}
+                            href={subItem.href}
+                            onClick={closeMobileMenu}
+                            className={`wdd-mobile-sublink${subActive ? ' wdd-is-active' : ''}`}
+                            target={subItem.external ? '_blank' : undefined}
+                            rel={subItem.external ? 'noopener noreferrer' : undefined}
+                          >
+                            {getLabel(subItem, locale)}
+                          </a>
+                        );
+                      })}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

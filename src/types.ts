@@ -5,14 +5,26 @@ export interface WedodareLocalizedText {
   en: string;
 }
 
+export type WedodareSectionKey = 'function' | 'apps' | 'play' | (string & {});
+
+export interface WedodareSectionMeta extends WedodareLocalizedText {
+  basePath?: string;
+}
+
 export interface WedodareNavItem {
   href: string;
   label: WedodareLocalizedText;
   external?: boolean;
+  /** Tier-1 directory section ("function" | "apps" | "play") */
+  section?: WedodareSectionKey;
+  /** Tier-2 optional finer category slug (reserved for future filtering) */
+  category?: string;
 }
 
 export interface WedodareNavConfig {
   version?: number;
+  sections?: Record<string, WedodareSectionMeta>;
+  categories?: Record<string, WedodareLocalizedText>;
   navItems: WedodareNavItem[];
   functionItems: WedodareNavItem[];
   platformItems: WedodareNavItem[];
@@ -21,7 +33,7 @@ export interface WedodareNavConfig {
 export interface WedodareHeaderProps {
   /**
    * Full canonical path of the current page on www.wedodare.com
-   * e.g. "/" | "/function/G2Thumbnail" | "/function/PromptArchive"
+   * e.g. "/" | "/function/G2Thumbnail" | "/apps/ShhTimer" | "/play/Wordle"
    * If omitted, falls back to window.location.pathname on the client.
    */
   activePath?: string;

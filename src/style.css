@@ -220,11 +220,11 @@
 }
 
 .wdd-dropdown-grid {
-  max-width: 48rem;
+  max-width: 64rem;
   margin: 0 auto;
   padding: 2.5rem 2rem;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
   gap: 2rem;
 }
 
@@ -405,6 +405,18 @@
   gap: 0.5rem;
   background-color: color-mix(in oklab, var(--wdd-muted) 30%, transparent);
   border-radius: 0.5rem;
+}
+
+.wdd-mobile-submenu-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.wdd-mobile-submenu-group + .wdd-mobile-submenu-group {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid color-mix(in oklab, var(--wdd-border) 50%, transparent);
 }
 
 .wdd-mobile-submenu-heading {
