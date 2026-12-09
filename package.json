@@ -1,10 +1,10 @@
 {
   "name": "@mrjbk77/wedodare-header",
-  "version": "1.1.0",
+  "version": "1.2.1",
   "publishConfig": {
     "access": "public"
   },
-  "description": "Shared global navigation header and theme toggle for WeDoDare root and web function apps",
+  "description": "Shared global header, footer, theme toggle, and script switches for WeDoDare root, blog, and web apps",
   "license": "MIT",
   "sideEffects": [
     "**/*.css"

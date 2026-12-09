@@ -52,9 +52,18 @@ export async function getWedodareNavConfig(
   }
 }
 
-export { DEFAULT_NAV_CONFIG, DEFAULT_NAV_CONFIG_URL } from './defaults';
+export {
+  DEFAULT_ADSENSE_CLIENT_ID,
+  DEFAULT_GITHUB_URL,
+  DEFAULT_GTM_CONTAINER_ID,
+  DEFAULT_NAV_CONFIG,
+  DEFAULT_NAV_CONFIG_URL,
+} from './defaults';
+export { resolveWedodareScripts } from './scripts-resolver';
 export type {
   GetWedodareNavConfigOptions,
+  ResolvedWedodareScripts,
+  WedodareIntegrationsConfig,
   WedodareLocale,
   WedodareLocalizedText,
   WedodareNavConfig,
